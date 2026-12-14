@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Новогодний плеер — Европа +</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:radial-gradient(circle at center,#14221a 0%,#0b0e11 100%);color:#e6e8ec;height:100vh;width:100vw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;overflow:hidden;padding:2vw;position:relative}
+  #snowCanvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:1}
+  .ny-footer{position:relative;z-index:2;width:100%;max-width:1450px;padding:36px 44px;border-radius:26px;background:linear-gradient(135deg,rgba(14,32,22,.94) 0%,rgba(23,38,31,.94) 50%,rgba(14,32,22,.94) 100%);border:2px solid #22c55e80;box-shadow:0 20px 60px rgba(0,0,0,.85),0 0 45px rgba(34,197,94,.3),inset 0 0 28px rgba(74,222,128,.15);display:flex;align-items:center;justify-content:space-between;gap:32px}
+  .ny-center{flex:1;text-align:center}
+  .ny-decor{font-size:32px;letter-spacing:12px;margin-bottom:10px;text-shadow:0 0 15px rgba(250,204,21,.8)}
+  .ny-title{font-size:34px;font-weight:900;letter-spacing:1px;line-height:1.2;margin-bottom:10px;background:linear-gradient(90deg,#16a34a,#4ade80,#dcfce7,#22c55e,#16a34a);background-size:250% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 4px 10px rgba(0,0,0,.95)) drop-shadow(0 0 18px rgba(74,222,128,.5));animation:greenShine 3.5s linear infinite}
+  .ny-sub{font-size:20px;font-weight:700;color:#a7f3d0;letter-spacing:2px}
+  @keyframes greenShine{0%{background-position:0% center}100%{background-position:250% center}}
+  .radio-box{background:linear-gradient(145deg,#14532d,#052e16);border:2px solid #4ade80;border-radius:20px;padding:18px 24px;display:flex;flex-direction:column;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.6),0 0 20px rgba(74,222,128,.3);flex-shrink:0;min-width:230px;position:relative;z-index:5}
+  .radio-btn,.radio-btn:focus,.radio-btn:focus-visible,.radio-btn:active{background:none;border:none;outline:none!important;box-shadow:none!important;color:#dcfce7;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:20px;font-weight:800;padding:4px;-webkit-tap-highlight-color:transparent}
+  .radio-icon{font-size:42px;line-height:1}
+  .radio-box.playing{border-color:#facc15;box-shadow:0 0 32px rgba(250,204,21,.8);animation:pulseMic .8s infinite alternate}
+  .vol-slider{width:180px;accent-color:#4ade80;cursor:pointer;height:8px;outline:none}
+  @keyframes pulseMic{from{transform:scale(1)}to{transform:scale(1.04)}}
+  .timer-box{background:#0b1610;border:2px solid #22c55e80;border-radius:20px;padding:18px 28px;text-align:center;min-width:290px;box-shadow:inset 0 0 20px rgba(34,197,94,.2),0 8px 24px rgba(0,0,0,.6);flex-shrink:0}
+  .timer-label{font-size:16px;color:#86efac;text-transform:uppercase;letter-spacing:1.2px;margin-bottom:6px;font-weight:700}
+  .timer-val{font-family:'Consolas','Courier New',monospace;font-size:34px;font-weight:bold;color:#4ade80;text-shadow:0 0 14px rgba(74,222,128,.6);letter-spacing:1px}
+  .timer-box.ny-now{border-color:#facc15;box-shadow:0 0 30px rgba(250,204,21,.5)}
+  .timer-box.ny-now .timer-label{color:#fde047}
+  .timer-box.ny-now .timer-val{color:#facc15;font-size:28px;text-shadow:0 0 16px rgba(250,204,21,.8)}
+  .tv-dock{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:22px;width:100%;max-width:1450px;flex-wrap:wrap}
+  .dock-btn{min-width:250px;padding:18px 26px;border-radius:20px;background:linear-gradient(145deg,rgba(14,32,22,.94),rgba(11,22,16,.96));border:2px solid #22c55e80;box-shadow:0 12px 30px rgba(0,0,0,.75),0 0 22px rgba(34,197,94,.2),inset 0 0 16px rgba(74,222,128,.1);color:#dcfce7;text-decoration:none;font-family:inherit;font-size:20px;font-weight:800;letter-spacing:1px;display:flex;align-items:center;justify-content:center;gap:12px;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s;outline:none!important;-webkit-tap-highlight-color:transparent}
+  .dock-btn:hover,.dock-btn:focus,.dock-btn.active{transform:translateY(-3px) scale(1.02);border-color:#facc15;box-shadow:0 14px 34px rgba(0,0,0,.85),0 0 28px rgba(250,204,21,.55);color:#fef08a}
+  .dock-icon{font-size:28px;line-height:1}
+  .tv-submenu{display:none;align-items:center;gap:16px;padding:10px 18px;border-radius:22px;background:rgba(11,22,16,.92);border:2px solid #facc1599;box-shadow:0 12px 32px rgba(0,0,0,.85),0 0 24px rgba(250,204,21,.25);animation:slideRight .25s ease-out}
+  .tv-submenu.open{display:flex}
+  @keyframes slideRight{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:translateX(0)}}
+  .sub-item{padding:12px 20px;border-radius:14px;background:linear-gradient(145deg,#14532d,#052e16);border:1.5px solid #4ade80;color:#dcfce7;text-decoration:none;font-size:18px;font-weight:800;display:flex;align-items:center;gap:10px;cursor:pointer;transition:transform .15s,border-color .15s}
+  .sub-item:hover{transform:scale(1.04);border-color:#facc15;color:#fef08a}
+  .custom-wrap{display:flex;align-items:center;gap:6px}
+  .edit-btn{background:#1e293b;border:1.5px solid #64748b;color:#f8fafc;border-radius:12px;padding:12px 14px;font-size:16px;cursor:pointer;transition:background .15s,border-color .15s}
+  .edit-btn:hover{background:#334155;border-color:#facc15}
+</style>
+</head>
+<body>
+<canvas id="snowCanvas"></canvas>
+<div class="ny-footer">
+  <div class="radio-box" id="radioBox">
+    <button class="radio-btn" id="radioBtn" onclick="toggleRadio()" autofocus>
+      <span class="radio-icon" id="radioIcon">📻</span>
+      <span id="radioText">Европа +</span>
+    </button>
+    <input type="range" class="vol-slider" min="0" max="1" step="0.05" value="0.7" oninput="au.volume=this.value">
+  </div>
+  <div class="ny-center">
+    <div class="ny-decor">❄️ 🎄 ✨ 🎁 ✨ 🎄 ❄️</div>
+    <div class="ny-title">Я Живой МужЧина хозяин имени Евгений.</div>
+    <div class="ny-sub">ВИКУЛЯ новогодняя заставка, на твой "СМАРТ TV LG"</div>
+  </div>
+  <div class="timer-box" id="timerBox">
+    <div class="timer-label" id="timerLabel">🎄 До Нового года</div>
+    <div class="timer-val" id="timerVal">00д 00:00:00</div>
+  </div>
+</div>
+<div class="tv-dock">
+  <a class="dock-btn" href="https://youtube.com" target="_blank" rel="noopener">
+    <span class="dock-icon">▶️</span>
+    <span>YouTube</span>
+  </a>
+  <a class="dock-btn" href="tg://resolve?domain=telegram">
+    <span class="dock-icon">✈️</span>
+    <span>Telegram</span>
+  </a>
+  <button class="dock-btn" id="tvMenuBtn" onclick="toggleTVSubmenu()">
+    <span class="dock-icon">📺</span>
+    <span>Меню Smart TV</span>
+  </button>
+  <div class="tv-submenu" id="tvSubmenu">
+    <a class="sub-item" href="https://lordfilm.lu" target="_blank" rel="noopener">
+      <span>🎬</span>
+      <span>LordFilm</span>
+    </a>
+    <a class="sub-item" href="https://vkvideo.ru" target="_blank" rel="noopener">
+      <span>🎞️</span>
+      <span>VK Видео</span>
+    </a>
+    <div class="custom-wrap">
+      <a class="sub-item" id="customLink" href="https://rutube.ru" target="_blank" rel="noopener">
+        <span>⭐</span>
+        <span id="customTitle">Моя кнопка</span>
+      </a>
+      <button class="edit-btn" onclick="editCustomBtn()" title="Настроить кнопку">✏️</button>
+    </div>
+  </div>
+</div>
+<script>
+const sp=document.createElement('canvas'),sz=96;sp.width=sp.height=sz;
+const s=sp.getContext('2d');s.translate(sz/2,sz/2);
+function draw3DFlake(color,lw,ox,oy){
+  s.save();s.translate(ox,oy);s.strokeStyle=color;s.lineCap='round';s.lineJoin='round';
+  const R=36;
+  for(let i=0;i<6;i++){
+    s.save();s.rotate(Math.PI/3*i);s.lineWidth=lw;
+    s.beginPath();s.moveTo(0,0);s.lineTo(0,-R);s.stroke();
+    s.lineWidth=lw*.75;
+    s.beginPath();s.moveTo(-5,-R+7);s.lineTo(0,-R);s.lineTo(5,-R+7);s.stroke();
+    s.beginPath();s.moveTo(-9,-R*.72-5.5);s.lineTo(0,-R*.72);s.lineTo(9,-R*.72-5.5);s.stroke();
+    s.beginPath();s.moveTo(-12,-R*.45-7.5);s.lineTo(0,-R*.45);s.lineTo(12,-R*.45-7.5);s.stroke();
+    s.lineWidth=lw*.65;
+    s.beginPath();s.moveTo(0,-R*.22);s.lineTo(R*.19,-R*.11);s.stroke();
+    s.restore();
+  }
+  s.restore();
+}
+draw3DFlake('rgba(15,23,42,0.75)',4.6,2.2,2.8);
+draw3DFlake('#7dd3fc',4.2,0.8,1.0);
+draw3DFlake('#e0f2fe',3.2,0,0);
+draw3DFlake('#ffffff',1.6,-0.7,-0.7);
+const g=s.createRadialGradient(0,0,0,0,0,10);
+g.addColorStop(0,'#ffffff');g.addColorStop(0.5,'rgba(186,230,253,0.8)');g.addColorStop(1,'rgba(255,255,255,0)');
+s.fillStyle=g;s.beginPath();s.arc(0,0,10,0,Math.PI*2);s.fill();
+
+const cv=document.getElementById('snowCanvas'),cx=cv.getContext('2d');
+let W,H,fl=[];
+function init(){
+  W=cv.width=window.innerWidth;H=cv.height=window.innerHeight;fl=[];
+  for(let i=0;i<60;i++){
+    const d=Math.random();
+    fl.push({x:Math.random()*W,y:Math.random()*H,sz:18+d*34,vy:.45+d*1.15,sw:.25+d*.6,sp:.01+Math.random()*.015,ph:Math.random()*6.28,a:Math.random()*6.28,sa:(Math.random()-.5)*.022,op:.35+d*.6});
+  }
+}
+function loop(){
+  cx.clearRect(0,0,W,H);
+  for(let f of fl){
+    cx.save();cx.globalAlpha=f.op;cx.translate(f.x,f.y);cx.rotate(f.a);
+    cx.drawImage(sp,-f.sz/2,-f.sz/2,f.sz,f.sz);cx.restore();
+    f.y+=f.vy;f.ph+=f.sp;f.x+=Math.sin(f.ph)*f.sw;f.a+=f.sa;
+    if(f.y>H+f.sz){f.y=-f.sz;f.x=Math.random()*W}
+    if(f.x>W+f.sz)f.x=-f.sz;if(f.x<-f.sz)f.x=W+f.sz;
+  }
+  requestAnimationFrame(loop);
+}
+window.addEventListener('resize',init);init();loop();
+const au=new Audio();au.volume=0.7;
+const rb=document.getElementById('radioBox'),rt=document.getElementById('radioText'),ri=document.getElementById('radioIcon'),tBox=document.getElementById('timerBox'),tLbl=document.getElementById('timerLabel'),tVal=document.getElementById('timerVal');
+function updNY(){
+  const now=new Date(),cy=now.getFullYear(),ny=cy+1,tgt=new Date(ny,0,1,0,0,0);
+  if(now.getMonth()===0&&now.getDate()===1){tBox.classList.add('ny-now');tLbl.textContent=`🎉 С ${cy} годом!`;tVal.textContent='С НОВЫМ ГОДОМ!';return}
+  tBox.classList.remove('ny-now');tLbl.textContent=`🎄 До ${ny} года`;
+  const diff=tgt-now,d=Math.floor(diff/864e5),h=Math.floor(diff/36e5%24),m=Math.floor(diff/6e4%60),sec=Math.floor(diff/1e3%60);
+  const p=n=>String(n).padStart(2,'0');
+  tVal.textContent=`${d}д ${p(h)}:${p(m)}:${p(sec)}`;
+}
+updNY();setInterval(updNY,1000);
+
+const streams=[
+  'https://ep256.'+'hostingradio.ru:8052/europaplus256.mp3',
+  'https://ep128.'+'hostingradio.ru:8030/ep128',
+  'https://emgregion.'+'hostingradio.ru:8064/moscow.europaplus.mp3'
+];
+let stIdx=0,isPlaying=false;
+
+function startRadio(isAuto){
+  if(isPlaying)return;
+  au.src=streams[stIdx];
+  rt.textContent='Загрузка...';
+  au.play().then(()=>{
+    isPlaying=true;
+    rb.classList.add('playing');
+    rt.textContent='Играет: Европа +';
+    ri.textContent='🔊';
+  }).catch(()=>{
+    if(stIdx<streams.length-1){
+      stIdx++;
+      startRadio(isAuto);
+      return;
+    }
+    stIdx=0;
+    isPlaying=false;
+    au.pause();au.src='';
+    rb.classList.remove('playing');
+    rt.textContent='Европа +';
+    ri.textContent='📻';
+    if(isAuto){
+      const unlock=()=>{if(!isPlaying)startRadio(false);document.removeEventListener('click',unlock);document.removeEventListener('keydown',unlock)};
+      document.addEventListener('click',unlock);
+      document.addEventListener('keydown',unlock);
+    }else{
+      rt.textContent='Нажмите еще раз';
+    }
+  });
+}
+
+function toggleRadio(){
+  if(!isPlaying){
+    stIdx=0;
+    startRadio(false);
+  }else{
+    isPlaying=false;
+    au.pause();au.src='';rb.classList.remove('playing');rt.textContent='Европа +';ri.textContent='📻';
+  }
+}
+
+function toggleTVSubmenu(){
+  document.getElementById('tvSubmenu').classList.toggle('open');
+  document.getElementById('tvMenuBtn').classList.toggle('active');
+}
+
+const cLink=document.getElementById('customLink'),cTitle=document.getElementById('customTitle');
+function loadCustomBtn(){
+  const n=localStorage.getItem('ny_custom_name'),u=localStorage.getItem('ny_custom_url');
+  if(n)cTitle.textContent=n;
+  if(u)cLink.href=u;
+}
+function editCustomBtn(){
+  const n=prompt('Введите название кнопки:',cTitle.textContent);
+  if(n===null)return;
+  const u=prompt('Вставьте ссылку (например, https://...):',cLink.href);
+  if(u===null)return;
+  if(n.trim()){cTitle.textContent=n.trim();localStorage.setItem('ny_custom_name',n.trim())}
+  if(u.trim()){
+    let url=u.trim();
+    if(!url.includes('://'))url='https://'+url;
+    cLink.href=url;localStorage.setItem('ny_custom_url',url);
+  }
+}
+loadCustomBtn();
+window.addEventListener('load',()=>startRadio(true));
+</script>
+</body>
+</html>
