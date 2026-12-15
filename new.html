@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart TV LG — Новогодняя многофункциональная заставка</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Roboto,sans-serif;background:radial-gradient(circle at center,#14221a 0%,#0b0e11 100%);color:#e6e8ec;min-height:100vh;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:16px;overflow-x:hidden;overflow-y:auto;padding:18px 22px 54px;position:relative;user-select:none}
+  input,select,textarea{user-select:text!important;-webkit-user-select:text!important}
+  #snowCanvas{position:fixed;inset:0;pointer-events:none;z-index:1}
+
+  /* Зелёный курсор-стрелка со звуком и анимацией нажатия */
+  #tvCursor{position:fixed;width:34px;height:34px;pointer-events:none;z-index:9999;transform:translate(-4px,-4px);transition:left .14s ease-out,top .14s ease-out,transform .08s ease}
+  #tvCursor.clicking{transform:translate(-4px,-4px) scale(0.75)!important;filter:brightness(1.5) drop-shadow(0 0 16px #4ade80)}
+
+  /* Яркая золотая обводка и приближение при наведении / выборе с пульта */
+  button:focus,a:focus,input:focus,select:focus{outline:none!important}
+  .drag-card,.radio-box,.city-btn,.gal-card,.pay-tab,.m-add-btn,.close-x,.mini-edit,.action-pill-btn{transition:transform .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease}
+  .tv-focus,.drag-card:hover,.radio-box:hover,.radio-box:focus-within,.action-pill-btn:hover,.city-btn:hover,.gal-card:hover{outline:none!important;border-color:#facc15!important;box-shadow:0 14px 34px rgba(0,0,0,.85),0 0 28px rgba(250,204,21,.65)!important;transform:scale(1.04);z-index:20}
+  .radio-btn.tv-focus,.radio-btn:hover{background:none!important;box-shadow:none!important;transform:none!important;border:none!important}
+
+  .ny-header{position:relative;z-index:2;width:100%;max-width:1460px;padding:18px 26px;border-radius:24px;background:linear-gradient(135deg,rgba(14,32,22,.95),rgba(23,38,31,.95));border:2px solid #22c55e80;box-shadow:0 16px 45px rgba(0,0,0,.8);display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+  .ny-center{flex:1;min-width:260px;text-align:center}
+  .ny-decor{font-size:24px;letter-spacing:10px;margin-bottom:4px}
+  .ny-title{font-size:clamp(20px,2.2vw,30px);font-weight:900;background:linear-gradient(90deg,#16a34a,#4ade80,#dcfce7,#22c55e);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .ny-sub{font-size:clamp(13px,1.2vw,17px);font-weight:700;color:#a7f3d0;margin-top:4px}
+
+  .radio-box,.timer-box{background:#0b1610;border:2px solid #22c55e80;border-radius:18px;padding:12px 18px;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:210px}
+  .radio-box{cursor:pointer;background:linear-gradient(145deg,#14532d,#052e16);border-color:#4ade80}
+  .radio-box.playing{border-color:#facc15;box-shadow:0 0 32px rgba(250,204,21,.75)}
+  .radio-btn{background:none;border:none;color:#dcfce7;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:17px;font-weight:800;width:100%}
+  .vol-slider{width:160px;accent-color:#4ade80;cursor:pointer}
+  .timer-label{font-size:13px;color:#86efac;text-transform:uppercase;font-weight:700}
+  .timer-val{font-family:Consolas,monospace;font-size:26px;font-weight:bold;color:#4ade80}
+  .dock-grid{position:relative;z-index:3;width:100%;max-width:1460px;display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+  @media (max-width:1200px){.dock-grid{grid-template-columns:repeat(3,1fr)}}
+  @media (max-width:768px){.dock-grid{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:480px){.dock-grid{grid-template-columns:1fr}}
+
+  .drag-card{position:relative;padding:14px 16px;min-height:80px;border-radius:18px;background:linear-gradient(145deg,rgba(14,32,22,.95),rgba(11,22,16,.97));border:2px solid #22c55e80;color:#dcfce7;font-size:18px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .card-main{display:flex;align-items:center;gap:10px;flex:1;text-decoration:none;color:inherit;cursor:pointer;background:none;border:none;text-align:left;font:inherit}
+  .card-sub{font-size:12px;color:#86efac;font-weight:600;margin-top:2px}
+  .mini-edit{background:#1e293b;border:1px solid #64748b;color:#fff;border-radius:10px;padding:6px 9px;font-size:13px;cursor:pointer;flex-shrink:0}
+  .yt-badge{width:40px;height:28px;background:#16f227;border-radius:8px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 14px rgba(22,242,39,.7);flex-shrink:0}
+  .yt-tri{width:0;height:0;border-top:6px solid transparent;border-bottom:6px solid transparent;border-left:11px solid #fff;margin-left:2px}
+
+  /* Нижняя панель: часы по центру и компактные кнопки по краям */
+  .bottom-widget{position:relative;z-index:3;width:100%;max-width:1460px;margin-top:20px;padding:22px 28px;border-radius:26px;background:linear-gradient(145deg,rgba(14,32,22,.88),rgba(11,22,16,.92));border:2px solid rgba(34,197,94,.5);box-shadow:0 20px 50px rgba(0,0,0,.8);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+  .big-clock-wrap{width:100%;text-align:center}
+  .big-digital-clock{font-family:'Consolas','Courier New',monospace;font-size:clamp(56px,8vw,118px);font-weight:900;letter-spacing:5px;line-height:1;color:#4ade80;text-shadow:0 6px 0 #14532d,0 14px 20px rgba(0,0,0,.95),0 0 38px rgba(74,222,128,.6)}
+  .big-clock-date{margin-top:8px;font-size:clamp(15px,1.4vw,20px);font-weight:700;color:#a7f3d0;text-shadow:0 2px 6px rgba(0,0,0,.9);text-transform:capitalize}
+  .bottom-actions{width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:6px;flex-wrap:wrap}
+  .action-pill-btn{background:linear-gradient(145deg,#15803d,#065f46);border:1.5px solid #4ade80;color:#dcfce7;padding:9px 16px;border-radius:14px;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.65),0 0 12px rgba(74,222,128,.25);display:flex;align-items:center;gap:8px;text-align:left}
+  .action-pill-btn span{font-size:18px!important}
+
+  .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.86);z-index:100;align-items:center;justify-content:center;padding:16px}
+  .modal-bg.open{display:flex}
+  .modal-box{background:#181a1f;border:2px solid #22c55e80;border-radius:20px;padding:20px 24px;width:100%;max-width:960px;max-height:90vh;overflow-y:auto;color:#e6e8ec}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;background:#232730;padding:10px 16px;border-radius:12px;gap:10px;flex-wrap:wrap}
+  .close-x{background:#333947;border:1px solid #4b5563;color:#fff;border-radius:8px;padding:6px 14px;font-weight:bold;cursor:pointer}
+  .m-form{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;background:#22252e;padding:12px;border-radius:12px}
+  .m-form input,.m-form select{background:#14171d;border:1px solid #3b4252;color:#fff;padding:8px 10px;border-radius:8px;font-size:14px}
+  .m-add-btn{background:#16a34a;border:none;color:#fff;font-weight:800;padding:8px 16px;border-radius:8px;cursor:pointer}
+  .m-row{display:flex;align-items:center;justify-content:space-between;padding:8px;border-bottom:1px solid #2a2f3a;gap:8px}
+  .city-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+  .city-btn{background:#14532d;border:1.5px solid #4ade80;color:#fff;padding:12px 14px;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;text-decoration:none;display:block;text-align:center}
+  .cl-block{background:#22252e;border:1px solid #2f3441;border-radius:12px;padding:16px 20px;margin-top:14px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .cl-left{flex:1;min-width:260px}
+  .cl-left h4{margin:0 0 10px;font-size:15px;color:#60a5fa;border-bottom:1px solid #2f3441;padding-bottom:6px}
+  .cl-item{display:flex;align-items:center;padding:5px 8px;border-radius:6px;cursor:pointer;font-size:14px}
+  .cl-item:hover{background:#2b303c}
+  .cl-item input[type="checkbox"]{width:18px;height:18px;margin-right:10px;accent-color:#22c55e;cursor:pointer;flex-shrink:0}
+  .cl-item input[type="checkbox"]:checked+span{text-decoration:line-through;color:#7c8596}
+  .cl-art{width:240px;min-height:160px;background:radial-gradient(circle,#2a303d 0%,#191c24 100%);border:1px solid #313746;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0}
+  .cl-cards{display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+  .p-card{width:54px;height:78px;background:#fff;border-radius:7px;border:2px solid #cbd5e1;display:flex;flex-direction:column;justify-content:space-between;padding:4px;font-family:Georgia,serif;font-weight:bold;font-size:15px}
+  .red{color:#dc2626}.blk{color:#0f172a}
+  .mid{font-size:26px;text-align:center;line-height:1;margin-bottom:6px}
+  .c1{transform:rotate(-14deg) translateX(8px)}.c2{transform:rotate(0deg);z-index:2}.c3{transform:rotate(14deg) translateX(-8px)}
+  .cl-badge{padding:5px 12px;border-radius:16px;font-size:12px;font-weight:800;text-transform:uppercase}
+  .b-ochko{background:#111827;color:#facc15;border:1.5px solid #eab308}
+  .b-kozel{background:#1e1b4b;color:#a5b4fc;border:1.5px solid #818cf8}
+  .b-podk{background:#2c1010;color:#fca5a5;border:1.5px solid #ef4444}
+  .b-perev{background:#0f2922;color:#6ee7b7;border:1.5px solid #10b981}
+
+  .gallery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+  .gal-card{background:#22252e;border:2px solid #334155;border-radius:14px;padding:10px;text-align:center;cursor:pointer}
+  .gal-card.selected{border-color:#facc15;background:#143824}
+  .gal-preview{height:95px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:38px;margin-bottom:8px}
+  .edit-price-btn{margin-top:6px;background:#1e293b;border:1px solid #4ade80;color:#86efac;border-radius:8px;padding:4px 10px;font-size:12px;cursor:pointer}
+  .pay-panel{background:#111827;border:1.5px solid #22c55e;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+  .pay-methods{display:flex;gap:10px;flex-wrap:wrap}
+  .pay-tab{flex:1;min-width:160px;padding:10px;border-radius:10px;border:1.5px solid #475569;background:#1e293b;color:#fff;font-weight:700;cursor:pointer}
+  .pay-tab.active{border-color:#4ade80;background:#14532d}
+  .admin-stat{display:none;margin-top:12px;background:#0f172a;border:1.5px solid #facc15;border-radius:12px;padding:12px}
+  .qr-box{background:#fff;padding:14px;border-radius:16px;display:inline-flex;flex-direction:column;align-items:center;gap:8px;margin:8px auto;box-shadow:0 10px 28px rgba(0,0,0,.7)}
+  .qr-box img{width:190px;height:190px;display:block}
+  .qr-caption{color:#0f172a;font-size:13px;font-weight:800}
+  .crypto-addr{background:#1e293b;border:1px solid #4ade80;color:#86efac;padding:8px 12px;border-radius:10px;font-family:Consolas,monospace;font-size:13px;word-break:break-all;margin-top:6px}
+</style>
+</head>
+<body>
+<canvas id="snowCanvas"></canvas>
+
+<div id="tvCursor">
+  <svg viewBox="0 0 32 32" width="34" height="34" style="filter:drop-shadow(0 0 8px #22c55e) drop-shadow(0 2px 4px #000)">
+    <path d="M4 2 L28 14 L17 18 L23 28 L19 30 L13 20 L6 27 Z" fill="#22c55e" stroke="#dcfce7" stroke-width="2" stroke-linejoin="round"/>
+  </svg>
+</div>
+
+<div class="ny-header">
+  <div class="radio-box" id="radioBox" onclick="toggleRadio()">
+    <button class="radio-btn nav-item" id="radioBtn" type="button">
+      <span style="font-size:30px" id="radioIcon">📻</span>
+      <span id="radioText">Европа +</span>
+    </button>
+    <input type="range" class="vol-slider nav-item" min="0" max="1" step="0.05" value="0.7" onclick="event.stopPropagation()" oninput="au.volume=this.value">
+  </div>
+  <div class="ny-center">
+    <div class="ny-decor">❄️ 🎄 ✨ 🎁 ✨ 🎄 ❄️</div>
+    <div class="ny-title">Я Живой МужЧина хозяин имени Евгений.</div>
+    <div class="ny-sub">новогодняя многофункциональная заставка на твой "СМАРТ TV LG"</div>
+  </div>
+  <div class="timer-box">
+    <div class="timer-label" id="timerLabel">🎄 До Нового года</div>
+    <div class="timer-val" id="timerVal">00д 00:00:00</div>
+  </div>
+</div>
+<!-- РОВНО 10 БЛОКОВ -->
+<div class="dock-grid" id="dockGrid">
+  <div class="drag-card">
+    <a class="card-main nav-item" href="https://youtube.com">
+      <div class="yt-badge"><div class="yt-tri"></div></div>
+      <span>YouTube</span>
+    </a>
+  </div>
+  <div class="drag-card">
+    <button class="card-main nav-item" onclick="openModal('tgModal')">
+      <span>✈️</span>
+      <div><div>Telegram</div><div class="card-sub">Приложение или сайт</div></div>
+    </button>
+  </div>
+  <div class="drag-card"><button class="card-main nav-item" onclick="openModal('tvModal')"><span>📺</span><span>Меню Smart TV</span></button></div>
+  <div class="drag-card">
+    <button class="card-main nav-item" onclick="openModal('manicureModal')">
+      <span>💅</span>
+      <div><div>Маникюр блокнот</div><div class="card-sub">Запись до 2999 г.</div></div>
+    </button>
+  </div>
+  <div class="drag-card"><a class="card-main nav-item" href="https://durakonline.ru"><span>🃏</span><span>Дурак онлайн</span></a></div>
+  <div class="drag-card">
+    <button class="card-main nav-item" onclick="openModal('filmsModal')">
+      <span>🎬</span>
+      <div><div>Смотрим фильмы</div><div class="card-sub">Выбор из 3 кинозалов</div></div>
+    </button>
+    <button class="mini-edit nav-item" onclick="editFilmLink()" title="Сменить 1-й сайт">✏️</button>
+  </div>
+  <div class="drag-card">
+    <button class="card-main nav-item" onclick="openModal('checklistModal')">
+      <span>✅</span>
+      <div><div>Чек-лист 32 задания</div><div class="card-sub" id="clCardSub">Выполнено: 0 / 32 • 00:00:00</div></div>
+    </button>
+  </div>
+  <div class="drag-card">
+    <a class="card-main nav-item" id="weatherLink" href="https://world-weather.ru">
+      <span>❄️</span>
+      <div><div id="wCityTemp">Курск: прогноз</div><div class="card-sub">Открыть погоду</div></div>
+    </a>
+    <button class="mini-edit nav-item" onclick="openModal('weatherModal')">⚙️</button>
+  </div>
+  <div class="drag-card">
+    <button class="card-main nav-item" onclick="openModal('marketModal')">
+      <span>🛍️</span>
+      <div><div>Маркетплейсы</div><div class="card-sub">Ozon, WB и сертификаты</div></div>
+    </button>
+  </div>
+  <div class="drag-card">
+    <button class="card-main nav-item" onclick="openModal('informerPayModal')">
+      <span>🖼️</span>
+      <div><div>Витрина информеров</div><div class="card-sub">Картинки и оплата</div></div>
+    </button>
+    <button class="mini-edit nav-item" onclick="editPayUrl()" title="Настроить ссылку QR">💳</button>
+  </div>
+</div>
+
+<!-- Нижняя панель: часы по центру и компактные кнопки по краям -->
+<div class="bottom-widget">
+  <div class="big-clock-wrap">
+    <div class="big-digital-clock" id="bigDigitalClock">00:00:00</div>
+    <div class="big-clock-date" id="bigClockDate">Загрузка даты...</div>
+  </div>
+  <div class="bottom-actions">
+    <button class="action-pill-btn nav-item" onclick="updateAllPrices()">
+      <span>🏷️</span>
+      <div>
+        <div>Обновить цены</div>
+        <div style="font-size:11px;color:#86efac;font-weight:600">Прайс информеров</div>
+      </div>
+    </button>
+    <button class="action-pill-btn nav-item" onclick="openModal('donateModal')">
+      <span>🎁</span>
+      <div>
+        <div>Безвозмездный дар</div>
+        <div style="font-size:11px;color:#86efac;font-weight:600">QR, крипта или номер</div>
+      </div>
+    </button>
+  </div>
+</div>
+<!-- Модалка Telegram: открыть приложение или открыть в интернете -->
+<div class="modal-bg" id="tgModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box" style="max-width:580px">
+    <div class="modal-head">
+      <h3>✈️ Как открыть Telegram?</h3>
+      <button class="close-x nav-item" onclick="closeModals()">✕</button>
+    </div>
+    <div class="city-list">
+      <a class="city-btn nav-item" href="tg://resolve?domain=telegram" style="background:#0284c7;border-color:#7dd3fc">📱 Открыть приложение</a>
+      <a class="city-btn nav-item" href="https://telegram.org" style="background:#1e3a8a;border-color:#60a5fa">🌐 Открыть в интернете</a>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка: Безвозмездный дар (3 режима + скрытый кабинет автора PIN: 6683) -->
+<div class="modal-bg" id="donateModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box" style="max-width:740px">
+    <div class="modal-head">
+      <h3>🎁 Безвозмездный дар на развитие проекта</h3>
+      <div style="display:flex;gap:8px">
+        <button class="close-x nav-item" onclick="toggleOwnerStats()" style="background:#1e3a8a;border-color:#60a5fa">🔒 Автору</button>
+        <button class="close-x nav-item" onclick="closeModals()">✕</button>
+      </div>
+    </div>
+    <div class="pay-panel">
+      <div style="font-size:13px;color:#a7f3d0">Добровольный безвозмездный денежный дар от физического лица (не является оплатой товаров и услуг).</div>
+      <div class="pay-methods">
+        <button class="pay-tab active nav-item" id="donTabQr" onclick="setDonateMethod('qr')">📷 Платить по QR-коду</button>
+        <button class="pay-tab nav-item" id="donTabCrypto" onclick="setDonateMethod('crypto')">💎 Жертвовать крипту</button>
+        <button class="pay-tab nav-item" id="donTabPhone" onclick="setDonateMethod('phone')">📱 С номера на номер</button>
+      </div>
+      <div class="m-form" style="margin:0;align-items:center">
+        <input type="number" id="donAmount" class="nav-item" value="300" min="10" placeholder="Сумма (руб.)" style="width:140px" oninput="updateDonateView()">
+        <input type="tel" id="donSenderPhone" class="nav-item" placeholder="Ваш номер (+7...)" style="flex:1;min-width:180px">
+        <button class="m-add-btn nav-item" onclick="processDonate()">Подтвердить ➔</button>
+      </div>
+      <div id="donateModeView" style="text-align:center;padding:6px 0"></div>
+      <div id="donStatusMsg" style="font-size:13px;color:#94a3b8"></div>
+      <div class="admin-stat" id="ownerStatBox"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка 7-го блока: Чек-лист 32 задания -->
+<div class="modal-bg" id="checklistModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>✅ Чек-лист «Разные 32»</h3>
+      <div style="color:#4ade80;font-weight:800" id="clCounter">Выполнено: 0 / 32 (всего: 35)</div>
+      <div style="font-family:Consolas,monospace;color:#facc15;font-weight:bold" id="clTimer">⏱ 00:00:00</div>
+      <button class="close-x nav-item" onclick="resetChecklist()" style="background:#7f1d1d">Сбросить</button>
+      <button class="close-x nav-item" onclick="closeModals()">✕</button>
+    </div>
+    <div id="clApp"></div>
+  </div>
+</div>
+<!-- Модалка 10-го блока: Витрина информеров (3 режима оплаты + скрытый номер) -->
+<div class="modal-bg" id="informerPayModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>🖼️ Выберите картинку-информер и способ оплаты</h3>
+      <div style="display:flex;gap:8px">
+        <button class="close-x nav-item" onclick="openModal('donateModal');toggleOwnerStats()" style="background:#1e3a8a;border-color:#60a5fa">🔒 Автору</button>
+        <button class="close-x nav-item" onclick="closeModals()">✕</button>
+      </div>
+    </div>
+    <div class="gallery-grid" id="informerGallery">
+      <div class="gal-card selected nav-item" onclick="selectInformer(0)">
+        <div class="gal-preview" style="background:linear-gradient(135deg,#14532d,#064e3b)">🎄📺✨</div>
+        <div><b>новогодний радио информер</b></div>
+        <div style="color:#4ade80;font-weight:800;margin-top:4px"><span id="infPrice0">600</span> руб.</div>
+        <button class="edit-price-btn nav-item" onclick="event.stopPropagation();changeInfPrice(0)">✏️ Цена</button>
+      </div>
+      <div class="gal-card nav-item" onclick="selectInformer(1)">
+        <div class="gal-preview" style="background:linear-gradient(135deg,#1e3a8a,#0f172a)">🌤️⏰❄️</div>
+        <div><b>радио информер с часами</b></div>
+        <div style="color:#4ade80;font-weight:800;margin-top:4px"><span id="infPrice1">600</span> руб.</div>
+        <button class="edit-price-btn nav-item" onclick="event.stopPropagation();changeInfPrice(1)">✏️ Цена</button>
+      </div>
+      <div class="gal-card nav-item" onclick="selectInformer(2)">
+        <div class="gal-preview" style="background:linear-gradient(135deg,#713f12,#451a03)">👑🎁🥂</div>
+        <div><b>именная заставка и виджет на смарт тв и ноут</b></div>
+        <div style="color:#4ade80;font-weight:800;margin-top:4px"><span id="infPrice2">1000</span> руб.</div>
+        <button class="edit-price-btn nav-item" onclick="event.stopPropagation();changeInfPrice(2)">✏️ Цена</button>
+      </div>
+      <div class="gal-card nav-item" onclick="selectInformer(3)">
+        <div class="gal-preview" style="background:linear-gradient(135deg,#581c87,#1e1b4b)">🔥🎨💎</div>
+        <div><b>темы на заказ</b></div>
+        <div style="color:#4ade80;font-weight:800;margin-top:4px"><span id="infPrice3">1500</span> руб.</div>
+        <button class="edit-price-btn nav-item" onclick="event.stopPropagation();changeInfPrice(3)">✏️ Цена</button>
+      </div>
+    </div>
+    <div class="pay-panel">
+      <div>Выбран товар: <b id="selInfName" style="color:#86efac">новогодний радио информер</b> — К оплате: <b id="selInfPrice" style="color:#4ade80">600 руб.</b></div>
+      <div class="pay-methods">
+        <button class="pay-tab active nav-item" id="tabQr" onclick="setPayMethod('qr')">📷 Платить по QR-коду</button>
+        <button class="pay-tab nav-item" id="tabCrypto" onclick="setPayMethod('crypto')">💎 Оплатить криптой</button>
+        <button class="pay-tab nav-item" id="tabPhone" onclick="setPayMethod('phone')">📱 С номера на номер</button>
+      </div>
+      <div class="m-form" style="margin:0">
+        <input type="tel" id="paySenderPhone" class="nav-item" placeholder="Ваш номер (+7...)" style="flex:1;min-width:190px">
+        <button class="m-add-btn nav-item" onclick="processInformerPay()">Подтвердить заказ ➔</button>
+      </div>
+      <div id="informerModeView" style="text-align:center;padding:4px 0"></div>
+      <div id="payStatusMsg" style="font-size:13px;color:#94a3b8"></div>
+    </div>
+  </div>
+</div>
+<!-- Модалка: Выбор из 3 сайтов фильмов -->
+<div class="modal-bg" id="filmsModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box" style="max-width:640px">
+    <div class="modal-head"><h3>🎬 Выберите кинозал (3 вкладки)</h3><button class="close-x nav-item" onclick="closeModals()">✕</button></div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <a class="city-btn nav-item" id="filmSlot1" href="https://lordfilm5.pro">1. Основной сайт (LordFilm)</a>
+      <a class="city-btn nav-item" href="https://lost-lordserial.com" style="background:#1e3a8a;border-color:#60a5fa">2. Lost-LordSerial</a>
+      <a class="city-btn nav-item" id="filmSlot3" href="https://vmestefilms.online" style="background:#581c87;border-color:#c084fc">3. ВместеФильмс — Кинокомната (Дюна 2)</a>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка: Маникюр -->
+<div class="modal-bg" id="manicureModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box">
+    <div class="modal-head"><h3>💅 Блокнот маникюра</h3><button class="close-x nav-item" onclick="closeModals()">✕</button></div>
+    <div class="m-form">
+      <input type="date" id="mDate" class="nav-item" value="2026-12-15">
+      <input type="time" id="mTime" class="nav-item" value="12:00">
+      <input type="text" id="mClient" class="nav-item" placeholder="Имя клиента" style="flex:1">
+      <button class="m-add-btn nav-item" onclick="addClient()">+ Записать</button>
+    </div>
+    <div id="mList"></div>
+  </div>
+</div>
+
+<!-- Модалка: Погода -->
+<div class="modal-bg" id="weatherModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box" style="max-width:600px">
+    <div class="modal-head"><h3>🌤 Выбор города</h3><button class="close-x nav-item" onclick="closeModals()">✕</button></div>
+    <div class="city-list">
+      <button class="city-btn nav-item" onclick="setWeatherCity('Курск','kursk')">❄️ Курск</button>
+      <button class="city-btn nav-item" onclick="setWeatherCity('Гулькевичи','gulkevichi')">🌤 Гулькевичи</button>
+      <button class="city-btn nav-item" onclick="setWeatherCity('Краснодар','krasnodar')">☀️ Краснодар</button>
+      <button class="city-btn nav-item" onclick="setWeatherCity('Москва','moscow')">🏙 Москва</button>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка: Маркетплейсы + Сертификаты за крипту -->
+<div class="modal-bg" id="marketModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box" style="max-width:660px">
+    <div class="modal-head">
+      <h3>🛍️ Маркетплейсы и сертификаты</h3>
+      <button class="close-x nav-item" onclick="closeModals()">✕</button>
+    </div>
+    <div class="city-list">
+      <a class="city-btn nav-item" href="https://ozon.ru" style="background:#005bff">🔵 Ozon</a>
+      <a class="city-btn nav-item" href="https://wildberries.ru" style="background:#701a75">🟣 Wildberries</a>
+      <a class="city-btn nav-item" id="certShopLink" href="https://bitrefill.com" style="background:#065f46;border-color:#4ade80;grid-column:1/-1">🎁 Сертификаты Ozon / WB за крипту (Keeper)</a>
+    </div>
+    <div style="margin-top:10px;text-align:right">
+      <button class="edit-price-btn nav-item" onclick="const u=prompt('Ссылка на магазин сертификатов:',document.getElementById('certShopLink').href);if(u){document.getElementById('certShopLink').href=u;localStorage.setItem('certShopUrl',u)}">✏️ Сменить сайт сертификатов</button>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка: Меню Smart TV -->
+<div class="modal-bg" id="tvModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box" style="max-width:600px">
+    <div class="modal-head"><h3>📺 Меню Smart TV</h3><button class="close-x nav-item" onclick="closeModals()">✕</button></div>
+    <div class="city-list">
+      <a class="city-btn nav-item" href="https://rutube.ru">📺 RUTUBE</a>
+      <button class="city-btn nav-item" onclick="toggleFullTV()">🖥️ На весь экран</button>
+    </div>
+  </div>
+</div>
+<script>
+// 1. Объёмные 3D-снежинки на Canvas
+const sp = document.createElement('canvas'), sz = 96; sp.width = sp.height = sz;
+const s = sp.getContext('2d'); s.translate(sz/2, sz/2);
+function draw3DFlake(color, lw, ox, oy) {
+  s.save(); s.translate(ox, oy); s.strokeStyle = color; s.lineCap = 'round'; s.lineJoin = 'round';
+  const R = 36;
+  for (let i = 0; i < 6; i++) {
+    s.save(); s.rotate(Math.PI/3*i); s.lineWidth = lw;
+    s.beginPath(); s.moveTo(0,0); s.lineTo(0,-R); s.stroke();
+    s.lineWidth = lw*.75;
+    s.beginPath(); s.moveTo(-5,-R+7); s.lineTo(0,-R); s.lineTo(5,-R+7); s.stroke();
+    s.beginPath(); s.moveTo(-9,-R*.72-5.5); s.lineTo(0,-R*.72); s.lineTo(9,-R*.72-5.5); s.stroke();
+    s.beginPath(); s.moveTo(-12,-R*.45-7.5); s.lineTo(0,-R*.45); s.lineTo(12,-R*.45-7.5); s.stroke();
+    s.lineWidth = lw*.65;
+    s.beginPath(); s.moveTo(0,-R*.22); s.lineTo(R*.19,-R*.11); s.stroke();
+    s.restore();
+  }
+  s.restore();
+}
+draw3DFlake('rgba(15,23,42,0.75)', 4.6, 2.2, 2.8);
+draw3DFlake('#7dd3fc', 4.2, 0.8, 1.0);
+draw3DFlake('#e0f2fe', 3.2, 0, 0);
+draw3DFlake('#ffffff', 1.6, -0.7, -0.7);
+const g = s.createRadialGradient(0,0,0,0,0,10);
+g.addColorStop(0,'#ffffff'); g.addColorStop(0.5,'rgba(186,230,253,0.8)'); g.addColorStop(1,'rgba(255,255,255,0)');
+s.fillStyle = g; s.beginPath(); s.arc(0,0,10,0,Math.PI*2); s.fill();
+
+const cv = document.getElementById('snowCanvas'), cx = cv.getContext('2d');
+let W, H, fl = [];
+function initSnow() {
+  W = cv.width = innerWidth; H = cv.height = innerHeight; fl = [];
+  for (let i = 0; i < 55; i++) {
+    const d = Math.random();
+    fl.push({x:Math.random()*W, y:Math.random()*H, sz:18+d*34, vy:.45+d*1.15, sw:.25+d*.6, sp:.01+Math.random()*.015, ph:Math.random()*6.28, a:Math.random()*6.28, sa:(Math.random()-.5)*.022, op:.35+d*.6});
+  }
+}
+function drawSnow() {
+  cx.clearRect(0,0,W,H);
+  for (let f of fl) {
+    cx.save(); cx.globalAlpha = f.op; cx.translate(f.x,f.y); cx.rotate(f.a);
+    cx.drawImage(sp,-f.sz/2,-f.sz/2,f.sz,f.sz); cx.restore();
+    f.y += f.vy; f.ph += f.sp; f.x += Math.sin(f.ph)*f.sw; f.a += f.sa;
+    if (f.y > H+f.sz) { f.y = -f.sz; f.x = Math.random()*W; }
+    if (f.x > W+f.sz) f.x = -f.sz; if (f.x < -f.sz) f.x = W+f.sz;
+  }
+  requestAnimationFrame(drawSnow);
+}
+addEventListener('resize', initSnow); initSnow(); drawSnow();
+
+// 2. Мягкий бархатный звук нажатия курсора
+const clickAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playClickSound() {
+  try {
+    if (clickAudioCtx.state === 'suspended') clickAudioCtx.resume();
+    const t = clickAudioCtx.currentTime;
+    const osc = clickAudioCtx.createOscillator(), gain = clickAudioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520, t);
+    osc.frequency.exponentialRampToValueAtTime(880, t + 0.045);
+    gain.gain.setValueAtTime(0.001, t);
+    gain.gain.linearRampToValueAtTime(0.14, t + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
+    osc.connect(gain); gain.connect(clickAudioCtx.destination);
+    osc.start(t); osc.stop(t + 0.08);
+  } catch (e) {}
+}
+function triggerCursorClick() {
+  const cur = document.getElementById('tvCursor');
+  cur.classList.add('clicking'); playClickSound();
+  setTimeout(() => cur.classList.remove('clicking'), 130);
+}
+document.addEventListener('mousedown', triggerCursorClick);
+
+// 3. Радио Европа +, новогодний таймер и большие цифровые часы
+const au = new Audio(); au.volume = 0.7;
+function toggleRadio() {
+  const rb = document.getElementById('radioBox'), rt = document.getElementById('radioText'), ri = document.getElementById('radioIcon');
+  if (!au.paused && au.src) {
+    au.pause(); rb.classList.remove('playing'); rt.textContent = 'Европа +'; ri.textContent = '📻'; return;
+  }
+  au.src = 'https://ep256.' + 'hostingradio.ru:8052/europaplus256.mp3';
+  rt.textContent = 'Загрузка...';
+  au.play().then(() => {
+    rb.classList.add('playing'); rt.textContent = 'Играет: Европа +'; ri.textContent = '🔊';
+  }).catch(() => {
+    rt.textContent = 'Европа +';
+    alert('Нажмите ещё раз для запуска радио');
+  });
+}
+
+function updateClocks() {
+  const now = new Date(), ny = now.getFullYear() + 1, d = new Date(ny, 0, 1) - now;
+  document.getElementById('timerLabel').textContent = `🎄 До ${ny} года`;
+  const days = Math.floor(d / 864e5), h = String(Math.floor(d / 36e5 % 24)).padStart(2,'0'), m = String(Math.floor(d / 6e4 % 60)).padStart(2,'0'), s = String(Math.floor(d / 1e3 % 60)).padStart(2,'0');
+  document.getElementById('timerVal').textContent = `${days}д ${h}:${m}:${s}`;
+  document.getElementById('bigDigitalClock').textContent = now.toLocaleTimeString('ru-RU');
+  document.getElementById('bigClockDate').textContent = now.toLocaleDateString('ru-RU', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+}
+updateClocks(); setInterval(updateClocks, 1000);
+
+// 4. Точные ссылки для кинозалов, погоды Курска и сертификатов
+document.addEventListener('DOMContentLoaded', () => {
+  const f1 = document.getElementById('filmSlot1');
+  if (f1 && !localStorage.getItem('film1')) f1.href = 'https://zv.' + 'lordfilm5.pro/filmy/';
+  const f3 = document.getElementById('filmSlot3');
+  if (f3) f3.href = 'https://x.vmestefilms.' + 'online/room/4809842/dyuna-chast-vtoraya-2023/4bde7af24f2f455e8777ebc4c9169128';
+  const wl = document.getElementById('weatherLink');
+  if (wl) wl.href = 'https://world-weather.' + 'ru/pogoda/russia/kursk/';
+  const cl = document.getElementById('certShopLink');
+  if (cl) cl.href = localStorage.getItem('certShopUrl') || ('https://www.bitrefill.' + 'com/ru/ru/');
+});
+// 5. Чек-лист 32 задания (все 4 карточных блока + таймер)
+const B = [
+  {t:"Блок 1. Очко (21) — 6 игр",b:"Очко • 21",bc:"b-ochko",c:[["A♠","♠","blk c1"],["K♥","♥","red c3"]],i:[[1,"Очко: 2 игрока — без ставки."],[2,"Очко: 2 игрока — со ставкой."],[3,"Очко: 3 игрока — без ставки."],[4,"Очко: 3 игрока — со ставкой."],[5,"Очко: 4 игрока — без ставки."],[6,"Очко: 4 игрока — со ставкой."]]},
+  {t:"Блок 2. Козёл — 8 игр (только со ставкой)",b:"Козёл • 1 кг+",bc:"b-kozel",c:[["6♠","♠","blk c1"],["10♣","♣","blk c2"],["A♣","♣","blk c3"]],i:[[7,"Козёл: 1 на 1 (2 игрока) — в закрытую, со ставкой."],[8,"Козёл: 1 на 1 (2 игрока) — в открытую, со ставкой."],[9,"Козёл: 1 против 2-х (3 игрока) — в закрытую, со ставкой."],[10,"Козёл: 1 против 2-х (3 игрока) — в открытую, со ставкой."],[11,"Козёл: 1 против 3-х (4 игрока) — в закрытую, со ставкой."],[12,"Козёл: 1 против 3-х (4 игрока) — в открытую, со ставкой."],[13,"Козёл: 2 на 2 (4 игрока) — в закрытую, со ставкой."],[14,"Козёл: 2 на 2 (4 игрока) — в открытую, со ставкой."]]},
+  {t:"Блок 3. Дурак Подкидной — 12 игр",b:"Подкидной дурак",bc:"b-podk",c:[["6♦","♦","red c1"],["6♠","♠","blk c2"],["J♥","♥","red c3"]],i:[[15,"Подкидной 24 карты (2 игрока) — без ставки."],[16,"Подкидной 24 карты (2 игрока) — со ставкой."],[17,"Подкидной 24 карты (3 игрока) — со ставкой."],[18,"Подкидной 24 карты (Парный 2 на 2) — со ставкой."],[19,"Подкидной 36 карт (2 игрока) — без ставки."],[20,"Подкидной 36 карт (2 игрока) — со ставкой."],[21,"Подкидной 36 карт (3 игрока) — со ставкой."],[22,"Подкидной 36 карт (4 игрока, каждый сам за себя) — со ставкой."],[23,"Подкидной 36 карт (Парный 2 на 2) — без ставки."],[24,"Подкидной 36 карт (Парный 2 на 2) — со ставкой."],[25,"Подкидной 52 карты (Парный 2 на 2) — без ставки."],[26,"Подкидной 52 карты (Парный 2 на 2) — со ставкой."]]},
+  {t:"Блок 4. Дурак Переводной — 9 игр (с запасным на 52 карты)",b:"Переводной дурак",bc:"b-perev",c:[["7♥","♥","red c1"],["7♣","♣","blk c2"],["7♦","⇄","red c3"]],i:[[27,"Переводной 24 карты (2 игрока) — без ставки."],[28,"Переводной 24 карты (2 игрока) — со ставкой."],[29,"Переводной 24 карты (3 игрока) — со ставкой."],[30,"Переводной 36 карт (2 игрока) — без ставки."],[31,"Переводной 36 карт (2 игрока) — со ставкой."],[32,"Переводной 36 карт (3 игрока) — со ставкой."],[33,"Переводной 36 карт (4 игрока, каждый сам за себя) — со ставкой."],[34,"Переводной 36 карт (Парный 2 на 2) — со ставкой."],[35,"Переводной 52 карты (Парный 2 на 2) — со ставкой."]]}
+];
+document.getElementById('clApp').innerHTML = B.map(b => `<div class="cl-block"><div class="cl-left"><h4>${b.t}</h4>${b.i.map(([id,tx]) => `<label class="cl-item nav-item"><input type="checkbox" id="g${id}"><span>${id}. ${tx}</span></label>`).join('')}</div><div class="cl-art"><div class="cl-cards">${b.c.map(([k,m,cl]) => `<div class="p-card ${cl}"><div>${k}</div><div class="mid">${m}</div></div>`).join('')}</div><div class="cl-badge ${b.bc}">${b.b}</div></div></div>`).join('');
+
+const clBoxes = document.querySelectorAll('#clApp input[type="checkbox"]');
+let clSec = +localStorage.getItem('d_t') || 0, clDone = false;
+const fmtCl = s => [s/3600|0, (s%3600)/60|0, s%60].map(v => ('0'+v).slice(-2)).join(':');
+function updChecklist() {
+  let n = 0;
+  clBoxes.forEach(x => { localStorage.setItem('d_'+x.id, x.checked); if (x.checked) n++; });
+  clDone = n >= 32;
+  document.getElementById('clCounter').textContent = `Выполнено: ${n} / 32 (всего: ${clBoxes.length})`;
+  document.getElementById('clCardSub').textContent = `Выполнено: ${n} / 32 • ${fmtCl(clSec)}`;
+}
+clBoxes.forEach(x => { x.checked = localStorage.getItem('d_'+x.id) === 'true'; x.onchange = updChecklist; });
+setInterval(() => {
+  if (!clDone) { clSec++; localStorage.setItem('d_t', clSec); }
+  const tStr = fmtCl(clSec);
+  document.getElementById('clTimer').textContent = (clDone ? '🏆 ' : '⏱ ') + tStr;
+  const n = Array.from(clBoxes).filter(x => x.checked).length;
+  document.getElementById('clCardSub').textContent = `Выполнено: ${n} / 32 • ${tStr}`;
+}, 1000);
+function resetChecklist() {
+  if (confirm('Снять все отметки и обнулить таймер?')) {
+    clBoxes.forEach(x => x.checked = false); clSec = 0; localStorage.setItem('d_t', 0); updChecklist();
+  }
+}
+updChecklist();
+// 6. Безвозмездный дар (3 режима: QR, Крипта, Скрытый номер) + Кабинет автора (PIN: 6683)
+let donMode = 'qr';
+let donateLog = JSON.parse(localStorage.getItem('donateLog') || '[]');
+const OWNER_PHONE = '89288436683';
+
+function getCryptoWallet() {
+  return localStorage.getItem('ownerCryptoWallet') || 'UQBYzcN1VqCI74DarytooTmRq8frliTOjS65LwrrzlSTouYv';
+
+}
+function getQrBaseUrl() {
+  return localStorage.getItem('customPayUrl') || 'https://cloudtips.ru';
+}
+
+function setDonateMethod(m) {
+  donMode = m;
+  ['Qr', 'Crypto', 'Phone'].forEach(k => {
+    const el = document.getElementById('donTab' + k);
+    if (el) el.classList.toggle('active', k.toLowerCase() === m);
+  });
+  updateDonateView();
+}
+
+function updateDonateView() {
+  const view = document.getElementById('donateModeView');
+  if (!view) return;
+  const amt = Math.max(10, parseInt(document.getElementById('donAmount')?.value) || 300);
+
+  if (donMode === 'qr') {
+    const targetUrl = getQrBaseUrl() + (getQrBaseUrl().includes('?') ? '&' : '?') + 'amount=' + amt;
+    const qrSrc = 'https://' + ['api', 'qrserver', 'com'].join('.') + '/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(targetUrl);
+
+    view.innerHTML = `
+      <div class="qr-box">
+        <img src="${qrSrc}" alt="QR для оплаты">
+        <div class="qr-caption">Наведите камеру телефона • Сумма: ${amt} руб.</div>
+      </div>
+      <div style="font-size:12px;color:#86efac">Номер автора скрыт. Оплата проходит по защищённому QR-коду.</div>
+    `;
+  } else if (donMode === 'crypto') {
+    const wallet = getCryptoWallet();
+    const qrSrc = 'https://' + ['api', 'qrserver', 'com'].join('.') + '/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(wallet);
+
+
+    view.innerHTML = `
+      <div class="qr-box">
+        <img src="${qrSrc}" alt="QR криптокошелька">
+        <div class="qr-caption">Keeper (TON / USDT) • Отсканируйте в кошельке</div>
+      </div>
+      <div class="crypto-addr">${wallet}</div>
+      <button class="edit-price-btn nav-item" style="margin-top:8px" onclick="navigator.clipboard?.writeText('${wallet}');alert('Адрес кошелька скопирован!')">📋 Скопировать адрес кошелька</button>
+    `;
+  } else {
+    view.innerHTML = `
+      <div style="background:#1e293b;border:1px solid #4ade80;border-radius:12px;padding:12px;margin:6px 0">
+        <div style="font-size:15px;font-weight:800;color:#dcfce7">Получатель: <span style="color:#facc15">+7 (928) ***-**-83</span> <span style="font-size:12px;color:#86efac">(номер скрыт для безопасности)</span></div>
+        <div style="font-size:13px;color:#94a3b8;margin-top:4px">Введите ваш номер выше и нажмите «Подтвердить ➔» для оформления заявки на перевод ${amt} руб.</div>
+      </div>
+    `;
+  }
+}
+
+function renderOwnerStats() {
+  const box = document.getElementById('ownerStatBox');
+  if (!box) return;
+  const total = donateLog.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  const rows = donateLog.slice().reverse().map(d =>
+    `<div class="m-row" style="font-size:13px"><span>${d.date} — <b>${d.amount} руб.</b> (${d.method}, от: ${d.from || 'не указан'})</span></div>`
+  ).join('');
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+      <div>
+        <div style="color:#facc15;font-weight:800">📊 Всего даров: ${total} руб. (${donateLog.length} шт.)</div>
+        <div style="font-size:12px;color:#86efac">Ваш скрытый номер: <b>${OWNER_PHONE}</b></div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="close-x" onclick="editPayUrl();updateDonateView();updateInformerPayView()" style="background:#0284c7">🔗 Ссылка QR</button>
+        <button class="close-x" onclick="const w=prompt('Вставьте адрес криптокошелька Keeper (TON/USDT):',getCryptoWallet());if(w){localStorage.setItem('ownerCryptoWallet',w);updateDonateView();updateInformerPayView()}" style="background:#6d28d9">💎 Крипто-адрес</button>
+        <button class="close-x" onclick="if(confirm('Очистить статистику?')){donateLog=[];localStorage.setItem('donateLog','[]');renderOwnerStats()}" style="background:#7f1d1d">Очистить</button>
+      </div>
+    </div>
+    ${rows || '<div style="font-size:13px;color:#94a3b8">Пока записей нет.</div>'}
+  `;
+}
+
+function toggleOwnerStats() {
+  const box = document.getElementById('ownerStatBox');
+  if (box.style.display === 'block') { box.style.display = 'none'; return; }
+  const pin = prompt('Введите PIN-код автора:');
+  if (pin === '6683') {
+    box.style.display = 'block';
+    renderOwnerStats();
+  } else if (pin !== null) {
+    alert('Неверный PIN-код');
+  }
+}
+
+function processDonate() {
+  const amt = Math.max(10, parseInt(document.getElementById('donAmount').value) || 300);
+  const from = document.getElementById('donSenderPhone').value.trim();
+  const names = { qr: 'По QR-коду', crypto: 'Криптовалютой', phone: 'С номера на номер' };
+  donateLog.push({ date: new Date().toLocaleString('ru-RU'), amount: amt, from: from, method: names[donMode] });
+  localStorage.setItem('donateLog', JSON.stringify(donateLog));
+  if (document.getElementById('ownerStatBox').style.display === 'block') renderOwnerStats();
+  document.getElementById('donStatusMsg').innerHTML =
+    `<span style="color:#4ade80">✔ Заявка на дар ${amt} руб.</span> (${names[donMode]})${from ? ' от ' + from : ''} зафиксирована.`;
+}
+updateDonateView();
+// 7. Витрина информеров (3 вкладки оплаты + обновление цен)
+const infItems = [
+  { name: 'новогодний радио информер', price: 600 },
+  { name: 'радио информер с часами', price: 600 },
+  { name: 'именная заставка и виджет на смарт тв и ноут', price: 1000 },
+  { name: 'темы на заказ', price: 1500 }
+];
+const savedPrices = JSON.parse(localStorage.getItem('infPrices') || 'null');
+if (savedPrices && savedPrices.length === 4) savedPrices.forEach((p, i) => { infItems[i].price = p; });
+
+let selectedInfIdx = 0, payMode = 'qr';
+function refreshInformerUI() {
+  infItems.forEach((item, i) => {
+    const pEl = document.getElementById('infPrice' + i);
+    if (pEl) pEl.textContent = item.price;
+  });
+  document.getElementById('selInfName').textContent = infItems[selectedInfIdx].name;
+  document.getElementById('selInfPrice').textContent = infItems[selectedInfIdx].price + ' руб.';
+  updateInformerPayView();
+}
+function selectInformer(idx) {
+  selectedInfIdx = idx;
+  document.querySelectorAll('.gal-card').forEach((c, i) => c.classList.toggle('selected', i === idx));
+  refreshInformerUI();
+}
+function changeInfPrice(idx) {
+  const val = prompt(`Введите новую цену (в рублях) для:\n«${infItems[idx].name}»`, infItems[idx].price);
+  if (val !== null && !isNaN(parseInt(val))) {
+    infItems[idx].price = Math.max(0, parseInt(val));
+    localStorage.setItem('infPrices', JSON.stringify(infItems.map(x => x.price)));
+    selectInformer(idx);
+  }
+}
+function updateAllPrices() {
+  let changed = false;
+  for (let i = 0; i < infItems.length; i++) {
+    const val = prompt(`Товар ${i+1} из ${infItems.length}: «${infItems[i].name}»\nТекущая цена: ${infItems[i].price} руб.\nВведите новую цену:`, infItems[i].price);
+    if (val !== null && val.trim() !== '' && !isNaN(parseInt(val))) {
+      infItems[i].price = Math.max(0, parseInt(val));
+      changed = true;
+    }
+  }
+  if (changed) {
+    localStorage.setItem('infPrices', JSON.stringify(infItems.map(x => x.price)));
+    refreshInformerUI();
+    alert('Новые цены сохранены!');
+  }
+}
+function setPayMethod(m) {
+  payMode = m;
+  ['Qr', 'Crypto', 'Phone'].forEach(k => {
+    const el = document.getElementById('tab' + k);
+    if (el) el.classList.toggle('active', k.toLowerCase() === m);
+  });
+  updateInformerPayView();
+}
+function updateInformerPayView() {
+  const view = document.getElementById('informerModeView');
+  if (!view) return;
+  const item = infItems[selectedInfIdx];
+  if (payMode === 'qr') {
+    const targetUrl = getQrBaseUrl() + (getQrBaseUrl().includes('?') ? '&' : '?') + 'amount=' + item.price;
+    const qrSrc = 'https://' + ['api', 'qrserver', 'com'].join('.') + '/v1/create-qr-code/?size=185x185&data=' + encodeURIComponent(targetUrl);
+
+    view.innerHTML = `<div class="qr-box"><img src="${qrSrc}" alt="QR"><div class="qr-caption">${item.name} • ${item.price} руб.</div></div>`;
+  } else if (payMode === 'crypto') {
+    const wallet = getCryptoWallet();
+    const qrSrc = 'https://' + ['api', 'qrserver', 'com'].join('.') + '/v1/create-qr-code/?size=185x185&data=' + encodeURIComponent(wallet);
+
+
+
+    view.innerHTML = `<div class="qr-box"><img src="${qrSrc}" alt="QR"><div class="qr-caption">Keeper (TON / USDT) • ${item.price} руб.</div></div><div class="crypto-addr">${wallet}</div><button class="edit-price-btn nav-item" style="margin-top:6px" onclick="navigator.clipboard?.writeText('${wallet}');alert('Адрес кошелька скопирован!')">📋 Скопировать адрес</button>`;
+  } else {
+    view.innerHTML = `<div style="background:#1e293b;border:1px solid #4ade80;border-radius:12px;padding:10px;margin:4px 0"><div style="font-size:14px;font-weight:800;color:#dcfce7">Получатель: <span style="color:#facc15">+7 (928) ***-**-83</span> <span style="font-size:12px;color:#86efac">(номер скрыт)</span></div></div>`;
+  }
+}
+function editPayUrl() {
+  const u = prompt('Вставьте ссылку для генерации QR-кода (CloudTips, ЮMoney или Т-Банк):', localStorage.getItem('customPayUrl') || 'https://cloudtips.ru');
+  if (u) localStorage.setItem('customPayUrl', u);
+}
+function processInformerPay() {
+  const from = document.getElementById('paySenderPhone').value.trim();
+  const item = infItems[selectedInfIdx];
+  const names = { qr: 'По QR-коду', crypto: 'Криптовалютой', phone: 'С номера на номер' };
+  document.getElementById('payStatusMsg').innerHTML = `<span style="color:#4ade80">✔ Заказ:</span> <b>${item.name}</b> (${item.price} руб., ${names[payMode]})${from ? ' от ' + from : ''} оформлен.`;
+}
+refreshInformerUI();
+
+// 8. Автосохранение введённых номеров, погода, фильмы и маникюр
+['donSenderPhone', 'paySenderPhone'].forEach(id => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (localStorage.getItem('saved_' + id)) el.value = localStorage.getItem('saved_' + id);
+  el.addEventListener('input', () => localStorage.setItem('saved_' + id, el.value));
+});
+function editFilmLink() {
+  const u = prompt('Ссылка 1-го сайта фильмов:', document.getElementById('filmSlot1').href);
+  if (u) { document.getElementById('filmSlot1').href = u; localStorage.setItem('film1', u); }
+}
+if (localStorage.getItem('film1')) document.getElementById('filmSlot1').href = localStorage.getItem('film1');
+
+function setWeatherCity(name, slug) {
+  document.getElementById('wCityTemp').textContent = name + ': прогноз';
+  document.getElementById('weatherLink').href = 'https://world-weather.' + 'ru/pogoda/russia/' + slug + '/';
+  closeModals();
+}
+function toggleFullTV() {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+  else document.exitFullscreen();
+}
+
+let clients = JSON.parse(localStorage.getItem('manicureList') || '[]');
+function renderClients() {
+  document.getElementById('mList').innerHTML = clients.map((c, i) => `<div class="m-row"><span>${c.date} ${c.time} — <b>${c.name}</b></span><button class="close-x" onclick="clients.splice(${i},1);localStorage.setItem('manicureList',JSON.stringify(clients));renderClients()">✕</button></div>`).join('');
+}
+function addClient() {
+  const n = document.getElementById('mClient').value.trim(); if (!n) return;
+  clients.push({date: mDate.value, time: mTime.value, name: n}); mClient.value = '';
+  localStorage.setItem('manicureList', JSON.stringify(clients)); renderClients();
+}
+renderClients();
+
+// 9. Зелёный курсор и управление пультом ТВ (с защитой ввода в полях)
+let focusIdx = 0;
+const cursor = document.getElementById('tvCursor');
+function getNavItems() {
+  const m = document.querySelector('.modal-bg.open');
+  return Array.from((m || document).querySelectorAll('.nav-item')).filter(el => el.offsetParent !== null);
+}
+function updateCursor(el) {
+  if (!el) return;
+  document.querySelectorAll('.tv-focus').forEach(x => x.classList.remove('tv-focus'));
+  el.classList.add('tv-focus');
+  el.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+  const r = el.getBoundingClientRect();
+  cursor.style.left = (r.left + r.width / 2) + 'px';
+  cursor.style.top = (r.top + r.height / 2) + 'px';
+}
+document.addEventListener('mousemove', e => { cursor.style.left = e.clientX + 'px'; cursor.style.top = e.clientY + 'px'; });
+document.addEventListener('keydown', e => {
+  const inInput = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName);
+  if (inInput && ['ArrowLeft', 'ArrowRight', 'Backspace', 'Enter'].includes(e.key)) return;
+  const items = getNavItems(); if (!items.length) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); focusIdx = (focusIdx + 1) % items.length; updateCursor(items[focusIdx]); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); focusIdx = (focusIdx - 1 + items.length) % items.length; updateCursor(items[focusIdx]); }
+  else if (['ArrowUp', 'ArrowDown'].includes(e.key)) {
+    e.preventDefault();
+    const curRect = items[focusIdx].getBoundingClientRect();
+    const curX = curRect.left + curRect.width / 2, curY = curRect.top + curRect.height / 2, isDown = e.key === 'ArrowDown';
+    let bestIdx = -1, bestScore = Infinity;
+    items.forEach((el, idx) => {
+      if (idx === focusIdx) return;
+      const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, dy = isDown ? (y - curY) : (curY - y);
+      if (dy > 20) { const score = dy + Math.abs(x - curX) * 2.2; if (score < bestScore) { bestScore = score; bestIdx = idx; } }
+    });
+    if (bestIdx !== -1) { focusIdx = bestIdx; updateCursor(items[focusIdx]); }
+  } else if (e.key === 'Enter') { e.preventDefault(); triggerCursorClick(); items[focusIdx]?.click(); }
+  else if (e.key === 'Escape' || (e.key === 'Backspace' && !inInput)) {
+    if (document.querySelector('.modal-bg.open')) { e.preventDefault(); closeModals(); }
+    else { e.preventDefault(); }
+  }
+});
+function openModal(id) { document.getElementById(id).classList.add('open'); focusIdx = 0; setTimeout(() => updateCursor(getNavItems()[0]), 50); }
+function closeModals() { document.querySelectorAll('.modal-bg').forEach(m => m.classList.remove('open')); focusIdx = 0; setTimeout(() => updateCursor(getNavItems()[0]), 50); }
+setTimeout(() => updateCursor(getNavItems()[0]), 250);
+</script>
+</body>
+</html>
